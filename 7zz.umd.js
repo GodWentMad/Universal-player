@@ -22,7 +22,7 @@ else if (typeof exports === 'object')
 
 ;
 
-/* ==== GP EXTRAS v2.5 (appended to 7zz.umd.js so index.html needs no edit) ====
+/* ==== GP EXTRAS v2.8 (appended to 7zz.umd.js so index.html needs no edit) ====
    RPG Maker MV/MZ only: Skip dialog button, Log (backlog) button, Quick save / Quick load in the menu. */
 (function () {
   'use strict';
@@ -33,7 +33,7 @@ else if (typeof exports === 'object')
     window.__gpExtras = 1;
 
     var ver = document.querySelector('.ver');
-    if (ver) ver.textContent = 'v2.5';
+    if (ver) ver.textContent = 'v2.8';
 
     var gl = function () { return $('fr').contentWindow; };
     var say = function (t) { try { toast(t); } catch (e) {} };
@@ -122,8 +122,7 @@ else if (typeof exports === 'object')
     function buildBar() {
       var old = $('gpbar'); if (old) old.remove();
       var b = document.createElement('div');
-      b.id = 'gpbar'; b.className = 'pad';
-      b.style.cssText = 'left:auto;right:18px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 164px);grid-template:none;grid-auto-flow:row;gap:10px';
+      b.id = 'gpbar';
       function mkb(t, fn) {
         var x = document.createElement('div');
         x.className = 'k'; x.textContent = t;
@@ -241,6 +240,432 @@ else if (typeof exports === 'object')
       }[r] || 'Quick load failed.');
     };
 
+    /* ---------- cloud restore: smarter copy choice + status screen + upload guard ---------- */
+    function sv(o) {
+      var r = { slots: 0, keys: 0, recs: 0 };
+      if (!o) return r;
+      for (var k in (o.ls || {})) { r.keys++; if (/file\s*\d+/i.test(k)) r.slots++; }
+      for (var n in (o.idb || {})) for (var st in o.idb[n]) {
+        var a = o.idb[n][st] || [];
+        for (var i = 0; i < a.length; i++) { r.recs++; if (/file\d+/i.test(String(a[i] && a[i][0]))) r.slots++; }
+      }
+      return r;
+    }
+    var fmt = function (t) { return t > 0 ? new Date(t).toLocaleString() : 'unknown'; };
+    var oldPrep = window.prepGame, oldUpload = window.upload;
+
+    function showStatus(st) {
+      return new Promise(function (resolve) {
+        var old = $('gpstat'); if (old) old.remove();
+        var ov = document.createElement('div');
+        ov.id = 'gpstat';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--fg);overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px 40px';
+        var box = document.createElement('div');
+        box.style.cssText = 'max-width:560px;margin:0 auto';
+        ov.appendChild(box); document.body.appendChild(ov);
+        function render() {
+          box.innerHTML = '';
+          var h = document.createElement('div');
+          h.style.cssText = 'font-size:26px;font-weight:800;margin-bottom:14px';
+          h.textContent = 'Cloud saves'; box.appendChild(h);
+          st.rows().forEach(function (r) {
+            var d = document.createElement('div');
+            d.style.cssText = 'background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:10px 14px;margin:8px 0';
+            var l = document.createElement('div');
+            l.style.cssText = 'color:var(--mu);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em';
+            l.textContent = r[0];
+            var v = document.createElement('div');
+            v.style.cssText = 'font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px' + (r[2] ? ';color:' + r[2] : '');
+            v.textContent = r[1];
+            d.appendChild(l); d.appendChild(v); box.appendChild(d);
+          });
+          var go = document.createElement('button');
+          go.textContent = 'Start game'; go.style.cssText = 'width:100%;margin:14px 0 0;min-height:56px;font-size:19px';
+          go.onclick = function () { ov.remove(); resolve(); };
+          box.appendChild(go);
+          var alt = st.altLabel();
+          if (alt) {
+            var b = document.createElement('button');
+            b.textContent = alt; b.className = 'g'; b.style.cssText = 'width:100%;margin:10px 0 0;min-height:50px;font-size:16px';
+            b.onclick = async function () { b.disabled = true; b.textContent = 'Working…'; await st.flip(); render(); };
+            box.appendChild(b);
+          }
+        }
+        render();
+      });
+    }
+
+    window.prepGame = async function () {
+      var f = zip && zip.file, cfg = ghCfg();
+      if (!f || !f.name || !cfg) return oldPrep.apply(this, arguments);
+      var id = gsafe(f.name), cloud = null, offline = '';
+      if (SY) { await flush(); stopSync(); }
+      var active = localStorage.getItem('gp_active');
+      msg('Loading saves…');
+      try { cloud = await cloudGet(cfg, id); } catch (e) { offline = (e && e.message) || String(e); }
+      var o = await poolObj(), text = enc(o), h = hash(text), empty = poolEmpty(o), local = null;
+      if (!active) {
+        if (!empty) { local = { t: 0, text: text, h: h }; await snapPut(id, local); await snapPut('_legacy', { t: Date.now(), text: text, h: h }); }
+        else local = (await snapGet(id)) || null;
+      } else {
+        var cur = await snapGet(active);
+        if (!empty) await snapPut(active, { t: cur && cur.h === h ? cur.t : Date.now(), text: text, h: h });
+        local = (await snapGet(id)) || null;
+      }
+      var same = (active === id || !active) && !empty;
+      var localObj = null, localText = null;
+      if (same) { localObj = o; localText = text; }
+      else if (local && local.text) { localText = local.text; try { localObj = parseSnap(local.text); } catch (e) {} }
+      var cs = cloud ? sv(cloud.obj) : { slots: 0, keys: 0, recs: 0 }, ls2 = sv(localObj);
+      var lt = local ? local.t : -1, ct = cloud ? cloud.t : -1, win = null, why = '';
+      if (cloud && cs.slots > 0 && ls2.slots === 0) { win = 'cloud'; why = 'this device has no save slots for this game, but the cloud copy does'; }
+      else if (cloud && ct > lt) { win = 'cloud'; why = 'the cloud copy is newer'; }
+      else if (localText) {
+        win = 'local';
+        why = offline ? 'the cloud could not be reached, so this device copy is used'
+          : !cloud ? 'there is no cloud file for this game yet'
+          : cs.slots === 0 && ls2.slots > 0 ? 'the cloud copy has no save slots, this device has'
+          : 'this device copy is newer or the same age';
+      } else why = cloud ? '' : 'nothing saved anywhere yet';
+
+      var res = { ok: true, err: '', skipped: [] };
+      async function apply(which) {
+        res = { ok: true, err: '', skipped: [] };
+        try {
+          if (same && which === 'cloud') await snapPut('_bak_' + id, { t: Date.now(), text: text, h: h });
+          await wipePool();
+          if (which === 'cloud') res.skipped = await importObj(cloud.obj) || [];
+          else if (which === 'local' && localText) res.skipped = await importText(localText) || [];
+        } catch (e) {
+          res.ok = false; res.err = (e && e.message) || String(e);
+          try { await wipePool(); if (localText) await importText(localText); } catch (e2) {}
+        }
+        cur2 = sv(await poolObj());
+      }
+      var cur2 = sv(o), applied = false;
+      if (!same || win === 'cloud') { await apply(win); applied = true; }
+
+      await showStatus({
+        rows: function () {
+          var r = [
+            ['Game file', f.name],
+            ['Looking for', 'games/' + id + '.json in ' + cfg.repo],
+            ['Cloud', offline ? 'ERROR: ' + offline : !cloud ? 'file not found in the repo' : 'found. ' + cs.slots + ' save slots, last change ' + fmt(cloud.t), offline ? '#ff6b6b' : null],
+            ['This device', localObj ? ls2.slots + ' save slots, last change ' + fmt(lt) : 'nothing stored for this game'],
+            ['Using', win === 'cloud' ? 'the CLOUD copy' : win === 'local' ? "THIS DEVICE's copy" : 'a fresh start']
+          ];
+          if (why) r.push(['Why', why]);
+          var line = 'This device now has ' + cur2.slots + ' save slots';
+          var bad = !res.ok || (win === 'cloud' && cur2.slots < cs.slots);
+          if (win === 'cloud') line += ' (cloud has ' + cs.slots + ')' + (bad ? '. SOMETHING WENT WRONG' : '. Loaded ✓');
+          if (!res.ok) line += '\nImport error: ' + res.err;
+          if (res.skipped.length) line += '\nCould not restore: ' + res.skipped.join(', ');
+          r.push(['Result', line, bad ? '#ff6b6b' : null]);
+          return r;
+        },
+        altLabel: function () {
+          if (!cloud || !localText || offline) return '';
+          return win === 'cloud' ? "Use this device's copy instead" : 'Use the cloud copy instead';
+        },
+        flip: async function () {
+          win = win === 'cloud' ? 'local' : 'cloud';
+          why = 'you picked this';
+          await apply(win); applied = true;
+        }
+      });
+
+      localStorage.setItem('gp_active', id);
+      var o2 = await poolObj(), text2 = enc(o2), h2 = hash(text2), empty2 = poolEmpty(o2);
+      var t = win === 'cloud' ? cloud.t : (local && local.t > 0 ? local.t : Date.now());
+      if (!empty2) await snapPut(id, { t: t, text: text2, h: h2 });
+      SY = {
+        id: id, name: f.name, path: gpath(id), h: h2, t: t, text: text2, sha: cloud ? cloud.sha : null, up: 0, busy: false,
+        cloudSlots: cs.slots,
+        dirty: win === 'local' && !empty2 && (!cloud || t > cloud.t),
+        timer: setInterval(function () { tick(); }, 15000)
+      };
+    };
+
+    /* never overwrite a cloud copy that has saves with a device copy that has none */
+    window.upload = async function (c) {
+      try {
+        var s = SY;
+        if (s && s.cloudSlots > 0 && sv(parseSnap(s.text)).slots === 0) {
+          s.dirty = false; s.up = Date.now();
+          say('Not uploading: this device has no save slots but your cloud copy has ' + s.cloudSlots + '. Restart the game and pick the cloud copy.');
+          return;
+        }
+      } catch (e) {}
+      return oldUpload.call(this, c);
+    };
+
+    /* ---------- dialog buttons on/off (menu toggle, separate from the touch pad) ---------- */
+    var dlgOn = true;
+    try { dlgOn = localStorage.getItem('gp_dlgbtn') !== '0'; } catch (e) {}
+    var db = mkBtn('Dialog buttons: ' + (dlgOn ? 'on' : 'off'));
+    var tcBtn = $('tc');
+    if (tcBtn) tcBtn.before(db); else chBtn.after(db);
+    function setDlgVis() {
+      var b = $('gpbar'); if (b) b.style.display = dlgOn ? 'grid' : 'none';
+      if (!dlgOn) setSkip(false);
+    }
+    db.onclick = function () {
+      dlgOn = !dlgOn;
+      try { localStorage.setItem('gp_dlgbtn', dlgOn ? '1' : '0'); } catch (e) {}
+      db.textContent = 'Dialog buttons: ' + (dlgOn ? 'on' : 'off');
+      setDlgVis();
+    };
+
+    /* ---------- layout editor: drag, resize and fade every touch button group ---------- */
+    var css = document.createElement('style');
+    css.textContent = '#gpbar{position:fixed;z-index:4;right:14px;top:30%;display:grid;gap:10px;opacity:.6;touch-action:none}';
+    document.head.appendChild(css);
+    var GROUPS = [['dpad', 'Move pad', 'grid'], ['acts', 'Action buttons', 'grid'], ['gpbar', 'Skip / Log', 'grid'], ['mbar', 'Mouse helpers', 'flex']];
+    var lk = function () { return isRpgm() ? 'r' : 'o'; };
+    function readLay() { try { return JSON.parse(localStorage.getItem('gp_layout')) || {}; } catch (e) { return {}; } }
+    function curLay() { return readLay()[lk()] || {}; }
+    function writeLay(id, c) {
+      var L = readLay(), k = lk(); L[k] = L[k] || {};
+      if (c) L[k][id] = c; else delete L[k][id];
+      try { localStorage.setItem('gp_layout', JSON.stringify(L)); } catch (e) {}
+    }
+    function clampEl(el) {
+      var r = el.getBoundingClientRect(); if (!r.width) return;
+      var l = parseFloat(el.style.left) || 0, t = parseFloat(el.style.top) || 0;
+      el.style.left = Math.max(0, Math.min(l, innerWidth - r.width)) + 'px';
+      el.style.top = Math.max(0, Math.min(t, innerHeight - r.height)) + 'px';
+    }
+    function applyOne(id) {
+      var el = $(id); if (!el) return;
+      ['left', 'top', 'right', 'bottom', 'transform', 'transformOrigin', 'opacity'].forEach(function (p) { el.style[p] = ''; });
+      var c = curLay()[id]; if (!c) return;
+      el.style.left = Math.round(c.x * innerWidth) + 'px'; el.style.top = Math.round(c.y * innerHeight) + 'px';
+      el.style.right = 'auto'; el.style.bottom = 'auto';
+      el.style.transformOrigin = '0 0'; el.style.transform = 'scale(' + c.s + ')';
+      if (c.o != null) el.style.opacity = c.o;
+      clampEl(el);
+    }
+    function applyAll() { GROUPS.forEach(function (g) { applyOne(g[0]); }); }
+    window.addEventListener('resize', applyAll);
+
+    var editing = false, sel = null, eov = null, ebar = null, elab = null;
+    function ensureCustom(id) {
+      var c = curLay()[id]; if (c) return c;
+      var el = $(id), r = el.getBoundingClientRect();
+      c = { x: r.left / innerWidth, y: r.top / innerHeight, s: 1, o: parseFloat(getComputedStyle(el).opacity) || 0.6 };
+      writeLay(id, c); applyOne(id); return c;
+    }
+    function selectG(id) {
+      sel = id;
+      GROUPS.forEach(function (g) {
+        var el = $(g[0]); if (el) el.style.outline = g[0] === id ? '3px solid #ff5c8a' : '2px dashed rgba(255,255,255,.75)';
+      });
+      var nm = ''; GROUPS.forEach(function (g) { if (g[0] === id) nm = g[1]; });
+      if (elab) elab.textContent = id ? 'Selected: ' + nm : 'Drag a button group to move it';
+    }
+    function pickG(x, y) {
+      var best = null, area = 1e12;
+      GROUPS.forEach(function (g) {
+        var el = $(g[0]); if (!el || el.style.display === 'none') return;
+        var r = el.getBoundingClientRect();
+        if (x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14) {
+          var a = r.width * r.height; if (a <= area) { area = a; best = g[0]; }
+        }
+      });
+      return best;
+    }
+    function bump(ds, dop) {
+      if (!sel) { say('Tap or drag a button group first.'); return; }
+      var c = ensureCustom(sel);
+      c.s = Math.max(0.6, Math.min(2.2, Math.round((c.s + ds) * 10) / 10));
+      c.o = Math.max(0.2, Math.min(1, Math.round(((c.o == null ? 0.6 : c.o) + dop) * 10) / 10));
+      writeLay(sel, c); applyOne(sel);
+    }
+    function startEdit() {
+      if (editing) return;
+      panel.style.display = 'none';
+      editing = true; sel = null;
+      GROUPS.forEach(function (g) {
+        var el = $(g[0]); if (!el) return;
+        el.__pd = el.style.display; el.style.display = g[2]; el.style.outline = '2px dashed rgba(255,255,255,.75)'; el.style.outlineOffset = '6px';
+      });
+      eov = document.createElement('div');
+      eov.id = 'gpedit';
+      eov.style.cssText = 'position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.28);touch-action:none';
+      ebar = document.createElement('div');
+      ebar.id = 'gpeditbar';
+      ebar.style.cssText = 'position:fixed;z-index:26;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:min(94vw,540px);background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:18px;padding:10px 12px';
+      elab = document.createElement('div');
+      elab.style.cssText = 'font-weight:800;font-size:15px;margin:0 0 8px 4px';
+      ebar.appendChild(elab);
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+      function eb(t, fn, prim) {
+        var b = document.createElement('button');
+        b.textContent = t; if (!prim) b.className = 'g';
+        b.style.cssText = 'margin:0;padding:9px 12px;font-size:14px;min-height:40px';
+        b.onclick = fn; row.appendChild(b);
+      }
+      eb('Smaller', function () { bump(-0.1, 0); });
+      eb('Bigger', function () { bump(0.1, 0); });
+      eb('Fainter', function () { bump(0, -0.1); });
+      eb('Clearer', function () { bump(0, 0.1); });
+      eb('Reset all', function () { GROUPS.forEach(function (g) { writeLay(g[0], null); applyOne(g[0]); }); selectG(null); });
+      eb('Done', endEdit, true);
+      ebar.appendChild(row);
+      var drag = null;
+      eov.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        var id = pickG(e.clientX, e.clientY); selectG(id);
+        if (!id) return;
+        var c = ensureCustom(id), r = $(id).getBoundingClientRect();
+        drag = { id: id, dx: e.clientX - r.left, dy: e.clientY - r.top, c: c };
+        try { eov.setPointerCapture(e.pointerId); } catch (x) {}
+      });
+      eov.addEventListener('pointermove', function (e) {
+        if (!drag) return; e.preventDefault();
+        var el = $(drag.id);
+        el.style.left = (e.clientX - drag.dx) + 'px'; el.style.top = (e.clientY - drag.dy) + 'px';
+        clampEl(el);
+      });
+      var up = function () {
+        if (!drag) return;
+        var el = $(drag.id);
+        drag.c.x = (parseFloat(el.style.left) || 0) / innerWidth; drag.c.y = (parseFloat(el.style.top) || 0) / innerHeight;
+        writeLay(drag.id, drag.c); drag = null;
+      };
+      eov.addEventListener('pointerup', up); eov.addEventListener('pointercancel', up);
+      document.body.appendChild(eov); document.body.appendChild(ebar);
+      selectG(null);
+    }
+    function endEdit() {
+      editing = false; sel = null;
+      GROUPS.forEach(function (g) {
+        var el = $(g[0]); if (!el) return;
+        el.style.display = el.__pd != null ? el.__pd : ''; el.style.outline = ''; el.style.outlineOffset = '';
+      });
+      if (eov) eov.remove(); if (ebar) ebar.remove(); eov = ebar = elab = null;
+      setDlgVis();
+    }
+    var elb = mkBtn('Edit button layout');
+    elb.className = 'g w'; elb.style.display = 'block';
+    var zmBtn = $('zm'); if (zmBtn) zmBtn.after(elb); else panel.querySelector('.pg').appendChild(elb);
+    elb.onclick = startEdit;
+
+    /* ---------- Teleport tab inside the Cheat menu: 12 saveable spots per game ---------- */
+    var TP_N = 12, tpSel = 0;
+    function tpKey() {
+      var n = 'game';
+      try { if (zip && zip.file && zip.file.name) n = zip.file.name; } catch (e) {}
+      return 'gp_tp_' + String(n).replace(/\.(zip|7z)$/i, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60);
+    }
+    function tpLoad() {
+      var a; try { a = JSON.parse(localStorage.getItem(tpKey())); } catch (e) {}
+      if (!Array.isArray(a)) a = [];
+      for (var i = 0; i < TP_N; i++) if (!a[i] || typeof a[i].m !== 'number') a[i] = null;
+      return a.slice(0, TP_N);
+    }
+    function tpStore(a) { try { localStorage.setItem(tpKey(), JSON.stringify(a)); } catch (e) {} }
+    var TP_HERE = '(function(){try{if(typeof $gamePlayer==="undefined"||!$gamePlayer||typeof $gameMap==="undefined"||!$gameMap.mapId())return null;' +
+      'var id=$gameMap.mapId(),i=$dataMapInfos&&$dataMapInfos[id];return{m:id,x:$gamePlayer.x,y:$gamePlayer.y,d:$gamePlayer.direction(),n:(i&&i.name)||("Map "+id)}}catch(e){return null}})()';
+    function tpGoCode(l) {
+      return '(function(){try{if(typeof $gamePlayer==="undefined"||!$gamePlayer)return"nogame";if($gameParty.inBattle())return"battle";' +
+        'if($gameMap.isEventRunning())return"event";if(!(SceneManager._scene instanceof Scene_Map))return"scene";' +
+        'if(!$dataMapInfos||!$dataMapInfos[' + (+l.m) + '])return"nomap";' +
+        '$gamePlayer.reserveTransfer(' + (+l.m) + ',' + (+l.x) + ',' + (+l.y) + ',' + (+l.d || 2) + ',0);return"ok"}catch(e){return"fail"}})()';
+    }
+    function addTpTab() {
+      var c = $('cheat'); if (!c || c.children.length < 2) return;
+      var bar = c.children[0], body = c.children[1];
+      if (!bar.querySelector('button[data-t]') || bar.querySelector('button[data-tp]')) return;
+      var tab = document.createElement('button');
+      tab.textContent = 'Teleport'; tab.dataset.tp = '1'; tab.className = 'g';
+      tab.style.cssText = 'padding:10px 12px;font-size:15px;margin:0';
+      bar.appendChild(tab);
+      bar.querySelectorAll('button[data-t]').forEach(function (b) {
+        b.addEventListener('click', function () { tab.className = 'g'; });
+      });
+      function mkB(t, fn, g) {
+        var b = document.createElement('button');
+        b.textContent = t; if (g) b.className = 'g';
+        b.style.cssText = 'padding:10px 12px;font-size:15px;margin:0;flex:1';
+        b.onclick = fn; return b;
+      }
+      function render() {
+        body.innerHTML = '';
+        var L = tpLoad();
+        var h = document.createElement('div');
+        h.style.cssText = 'margin:12px 0 6px;font-weight:600';
+        h.textContent = 'Teleport spots (tap a slot, then Save here or Teleport)';
+        body.appendChild(h);
+        var grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px';
+        L.forEach(function (l, i) {
+          var b = document.createElement('button');
+          b.className = i === tpSel ? '' : 'g';
+          b.style.cssText = 'margin:0;padding:8px 4px;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden' +
+            (l ? ';box-shadow:inset 0 0 0 2px var(--ok)' : '');
+          var n = document.createElement('span'); n.style.cssText = 'font-size:18px;font-weight:800'; n.textContent = String(i + 1);
+          var t = document.createElement('span');
+          t.style.cssText = 'font-size:11px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85';
+          t.textContent = l ? l.n : 'empty';
+          b.appendChild(n); b.appendChild(t);
+          b.onclick = function () { tpSel = i; render(); };
+          grid.appendChild(b);
+        });
+        body.appendChild(grid);
+        var info = document.createElement('div');
+        info.style.cssText = 'margin:10px 0 4px;font-size:14px;line-height:1.45';
+        var cur = L[tpSel];
+        info.textContent = cur ? 'Slot ' + (tpSel + 1) + ': ' + cur.n + ' (map ' + cur.m + '), tile ' + cur.x + ', ' + cur.y
+          : 'Slot ' + (tpSel + 1) + ' is empty. Stand where you want it and tap Save here.';
+        body.appendChild(info);
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:6px;margin:6px 0';
+        row.appendChild(mkB('Save here', function () {
+          var here = ev(TP_HERE);
+          if (!here || here === 'fail') { say('Start or load a game first.'); return; }
+          var L2 = tpLoad();
+          if (L2[tpSel] && !confirm('Slot ' + (tpSel + 1) + ' already has ' + L2[tpSel].n + '. Overwrite it?')) return;
+          L2[tpSel] = { m: here.m, x: here.x, y: here.y, d: here.d, n: String(here.n).slice(0, 40) };
+          tpStore(L2); say('Slot ' + (tpSel + 1) + ' saved: ' + L2[tpSel].n + ' ' + here.x + ',' + here.y); render();
+        }));
+        row.appendChild(mkB('Teleport', async function () {
+          var l = tpLoad()[tpSel];
+          if (!l) { say('Slot ' + (tpSel + 1) + ' is empty.'); return; }
+          var r = await Promise.resolve(ev(tpGoCode(l)));
+          if (r === 'ok') { c.style.display = 'none'; say('Teleporting to ' + l.n + '…'); return; }
+          say({
+            battle: "Can't teleport during a battle.",
+            event: "Can't teleport while an event or dialog is running. Wait until you can move.",
+            scene: "Close the game's own menu first, then teleport.",
+            nomap: 'That map does not exist in this game anymore.',
+            nogame: 'Start or load a game first.'
+          }[r] || 'Teleport failed.');
+        }));
+        row.appendChild(mkB('Clear', function () {
+          var L2 = tpLoad(); if (!L2[tpSel]) return;
+          if (!confirm('Clear slot ' + (tpSel + 1) + '?')) return;
+          L2[tpSel] = null; tpStore(L2); render();
+        }, 1));
+        body.appendChild(row);
+        var nt = document.createElement('div');
+        nt.style.cssText = 'margin:8px 0;opacity:.7;font-size:13px';
+        nt.textContent = 'Spots are kept on this device, separately for each game. Jumping around can skip story triggers, so quick save first.';
+        body.appendChild(nt);
+      }
+      tab.onclick = function () {
+        bar.querySelectorAll('button[data-t]').forEach(function (b) { b.className = 'g'; });
+        tab.className = ''; render();
+      };
+    }
+    var oldCh = chBtn.onclick;
+    chBtn.onclick = function () {
+      var r = oldCh ? oldCh.apply(this, arguments) : undefined;
+      try { addTpTab(); } catch (e) {}
+      return r;
+    };
+
     /* ---------- hook into Play ---------- */
     var oldRun = run.onclick;
     run.onclick = async function () {
@@ -248,11 +673,12 @@ else if (typeof exports === 'object')
       var r = await oldRun.apply(this, arguments);
       try {
         var on = isRpgm() && play.style.display === 'block';
-        qs.style.display = ql.style.display = on ? 'block' : 'none';
+        qs.style.display = ql.style.display = db.style.display = on ? 'block' : 'none';
         var old = $('gpbar'); if (old) old.remove();
         var lg = $('gplog'); if (lg) lg.remove();
         clearInterval(poll);
-        if (on) { buildBar(); startPoll(); }
+        if (on) { buildBar(); setDlgVis(); startPoll(); }
+        if (play.style.display === 'block') applyAll();
       } catch (e) {}
       return r;
     };
