@@ -19,3 +19,243 @@ else if (typeof define === 'function' && define['amd'])
   define([], function() { return SevenZip; });
 else if (typeof exports === 'object')
   exports["SevenZip"] = SevenZip;
+
+;
+
+/* ==== GP EXTRAS v2.5 (appended to 7zz.umd.js so index.html needs no edit) ====
+   RPG Maker MV/MZ only: Skip dialog button, Log (backlog) button, Quick save / Quick load in the menu. */
+(function () {
+  'use strict';
+  function boot() {
+    var $ = function (i) { return document.getElementById(i); };
+    var run = $('run'), panel = $('panel'), play = $('play'), chBtn = $('ch');
+    if (!run || !panel || !play || !chBtn || typeof run.onclick !== 'function' || window.__gpExtras) return;
+    window.__gpExtras = 1;
+
+    var ver = document.querySelector('.ver');
+    if (ver) ver.textContent = 'v2.5';
+
+    var gl = function () { return $('fr').contentWindow; };
+    var say = function (t) { try { toast(t); } catch (e) {} };
+    var ev = function (code) { try { return gl().eval(code); } catch (e) { return 'fail'; } };
+    var isRpgm = function () { try { return kind === 'rpgm'; } catch (e) { return false; } };
+
+    /* ---------- runs INSIDE the game (iframe): records dialog, adds skip ---------- */
+    function hook() {
+      if (window.__gpDlg) return;
+      window.__gpDlg = 1; window.__gpSkip = false;
+      var P = window.parent;
+      function clean(s) {
+        return String(s == null ? '' : s)
+          .replace(/\x1b[A-Za-z]+\[[^\]]*\]/g, '').replace(/\x1b[.|!<>^{}$]/g, '').replace(/\x1b/g, '')
+          .replace(/\\[A-Za-z]+\[[^\]]*\]/g, '').replace(/\s+$/, '');
+      }
+      function add(o) {
+        try { var L = P.__gpLog; if (L) { L.push(o); if (L.length > 400) L.splice(0, L.length - 400); } } catch (e) {}
+      }
+      var WM = Window_Message.prototype;
+      var oS = WM.startMessage;
+      WM.startMessage = function () {
+        var r = oS.apply(this, arguments);
+        try {
+          var t = $gameMessage.allText();
+          if (this.convertEscapeCharacters) t = this.convertEscapeCharacters(t);
+          var n = typeof $gameMessage.speakerName === 'function' ? $gameMessage.speakerName() : '';
+          add({ n: clean(n), t: clean(t) });
+        } catch (e) {}
+        return r;
+      };
+      if (window.Window_ChoiceList) {
+        var CL = Window_ChoiceList.prototype, oCs = CL.start;
+        CL.start = function () {
+          var r = oCs.apply(this, arguments), self = this;
+          try {
+            var cs = ($gameMessage.choices() || []).map(function (x) {
+              return clean(self.convertEscapeCharacters ? self.convertEscapeCharacters(x) : x);
+            });
+            window.__gpCh = cs;
+            if (cs.length) add({ c: cs });
+          } catch (e) {}
+          return r;
+        };
+      }
+      var GM = Game_Message.prototype, oC = GM.onChoice;
+      GM.onChoice = function (n) {
+        try { var c = window.__gpCh && window.__gpCh[n]; if (c != null) add({ p: c }); } catch (e) {}
+        return oC.apply(this, arguments);
+      };
+      /* skip: pretend the OK key is held for the message window; choices still wait for you */
+      var oT = WM.isTriggered;
+      if (oT) WM.isTriggered = function () { return window.__gpSkip ? true : oT.apply(this, arguments); };
+      var oW = WM.updateWait;
+      if (oW) WM.updateWait = function () { if (window.__gpSkip) this._waitCount = 0; return oW.apply(this, arguments); };
+      if (window.Window_ScrollText) {
+        var SP = Window_ScrollText.prototype, oF = SP.isFastForward;
+        if (oF) SP.isFastForward = function () { return window.__gpSkip ? true : oF.apply(this, arguments); };
+      }
+    }
+
+    var poll = null;
+    function startPoll() {
+      clearInterval(poll);
+      var n = 0;
+      poll = setInterval(function () {
+        n++;
+        try {
+          var w = gl();
+          if (w.eval('typeof $dataSystem!=="undefined"&&!!$dataSystem&&typeof Window_Message!=="undefined"&&typeof Game_Message!=="undefined"')) {
+            w.eval('(' + hook.toString() + ')()');
+            clearInterval(poll);
+          }
+        } catch (e) {}
+        if (n > 300) clearInterval(poll);
+      }, 500);
+    }
+
+    /* ---------- skip + log buttons ---------- */
+    var skipOn = false, skipBtn = null;
+    function setSkip(v) {
+      skipOn = !!v;
+      try { gl().__gpSkip = skipOn; } catch (e) {}
+      if (skipBtn) { skipBtn.style.background = skipOn ? '#5b8cff' : '#fff'; skipBtn.style.color = skipOn ? '#fff' : '#000'; }
+    }
+    function buildBar() {
+      var old = $('gpbar'); if (old) old.remove();
+      var b = document.createElement('div');
+      b.id = 'gpbar'; b.className = 'pad';
+      b.style.cssText = 'left:auto;right:18px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 164px);grid-template:none;grid-auto-flow:row;gap:10px';
+      function mkb(t, fn) {
+        var x = document.createElement('div');
+        x.className = 'k'; x.textContent = t;
+        x.style.cssText = 'width:58px;height:58px;font-size:15px;font-weight:700';
+        x.addEventListener('pointerdown', function (e) { e.preventDefault(); fn(); });
+        b.appendChild(x); return x;
+      }
+      skipBtn = mkb('Skip', function () { setSkip(!skipOn); });
+      mkb('Log', openLog);
+      play.appendChild(b);
+      setSkip(false);
+    }
+
+    /* ---------- backlog overlay ---------- */
+    function openLog() {
+      setSkip(false);
+      var L = window.__gpLog || [];
+      var old = $('gplog'); if (old) old.remove();
+      var bd = document.createElement('div');
+      bd.id = 'gplog';
+      bd.style.cssText = 'position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+      var bx = document.createElement('div');
+      bx.style.cssText = 'width:min(94vw,600px);max-height:86vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:20px;overflow:hidden';
+      var hd = document.createElement('div');
+      hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px;border-bottom:1px solid var(--ln);font-weight:800;font-size:18px';
+      hd.textContent = 'Dialog log';
+      var cl = document.createElement('button');
+      cl.textContent = 'Close'; cl.className = 'g';
+      cl.style.cssText = 'margin:0;padding:8px 16px;font-size:15px';
+      cl.onclick = function () { bd.remove(); };
+      hd.appendChild(cl);
+      var ls = document.createElement('div');
+      ls.style.cssText = 'overflow:auto;padding:6px 18px 14px;-webkit-overflow-scrolling:touch';
+      if (!L.length) {
+        var em = document.createElement('div');
+        em.style.cssText = 'padding:22px 0;color:var(--mu)';
+        em.textContent = 'Nothing yet. Lines show up here as the game shows them.';
+        ls.appendChild(em);
+      }
+      L.forEach(function (o) {
+        var d = document.createElement('div');
+        d.style.cssText = 'margin:12px 0;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere';
+        if (o.c) {
+          d.style.cssText += ';color:var(--mu);font-size:14px';
+          d.textContent = 'Choices: ' + o.c.join('  /  ');
+        } else if (o.p != null) {
+          d.style.cssText += ';color:var(--ok);font-weight:700';
+          d.textContent = '▶ ' + o.p;
+        } else {
+          if (o.n) {
+            var nm = document.createElement('div');
+            nm.style.cssText = 'color:var(--ac);font-weight:800;font-size:14px';
+            nm.textContent = o.n; d.appendChild(nm);
+          }
+          var tx = document.createElement('div'); tx.textContent = o.t; d.appendChild(tx);
+        }
+        ls.appendChild(d);
+      });
+      bx.appendChild(hd); bx.appendChild(ls); bd.appendChild(bx);
+      bd.addEventListener('pointerdown', function (e) { if (e.target === bd) bd.remove(); });
+      play.appendChild(bd);
+      ls.scrollTop = ls.scrollHeight;
+    }
+
+    /* ---------- quick save / quick load (hidden extra slot, so normal saves are untouched) ---------- */
+    var QSAVE = '(function(){try{' +
+      'if(typeof $gameParty==="undefined"||!$gameParty||!$gameParty.members().length)return"nogame";' +
+      'if($gameParty.inBattle())return"battle";' +
+      'if($gameMap.isEventRunning())return"event";' +
+      'var id=DataManager.maxSavefiles()+1,last=DataManager._lastAccessedId,fix=function(){DataManager._lastAccessedId=last};' +
+      'try{$gameSystem.onBeforeSave()}catch(e){}' +
+      'var r=DataManager.saveGame(id);' +
+      'return Promise.resolve(r).then(function(x){fix();return x===false?"fail":"ok"},function(){fix();return"fail"})' +
+      '}catch(e){return"fail"}})()';
+    var QLOAD = '(function(){try{' +
+      'if(typeof DataManager==="undefined"||typeof $gameSystem==="undefined")return"nogame";' +
+      'var id=DataManager.maxSavefiles()+1;' +
+      'var go=function(){' +
+        'try{if(typeof SoundManager!=="undefined"&&SoundManager.playLoad)SoundManager.playLoad()}catch(e){}' +
+        'try{SceneManager._scene.fadeOutAll()}catch(e){}' +
+        'if($gameSystem.versionId()!==$dataSystem.versionId){$gamePlayer.reserveTransfer($gameMap.mapId(),$gamePlayer.x,$gamePlayer.y);$gamePlayer.requestMapReload()}' +
+        'SceneManager.goto(Scene_Map);$gameSystem.onAfterLoad();return"ok"};' +
+      'var r=DataManager.loadGame(id);' +
+      'return Promise.resolve(r).then(function(x){return x===false?"none":go()}).catch(function(){return"none"})' +
+      '}catch(e){return"fail"}})()';
+
+    function mkBtn(t) {
+      var b = document.createElement('button');
+      b.className = 'g'; b.textContent = t; b.style.display = 'none';
+      return b;
+    }
+    var qs = mkBtn('Quick save'), ql = mkBtn('Quick load');
+    chBtn.after(qs, ql);
+
+    qs.onclick = async function () {
+      panel.style.display = 'none';
+      var r = await Promise.resolve(ev(QSAVE));
+      var d = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      say({
+        ok: 'Quick saved ✓ ' + hm,
+        battle: "Can't quick save in a battle.",
+        event: "Can't quick save while an event or dialog is running. Wait until you can move.",
+        nogame: 'Start or load a game first.'
+      }[r] || 'Quick save failed.');
+    };
+    ql.onclick = async function () {
+      panel.style.display = 'none';
+      if (!confirm('Load your quick save? Anything you did since then is lost.')) return;
+      var r = await Promise.resolve(ev(QLOAD));
+      setSkip(false);
+      say({
+        ok: 'Quick loaded ✓',
+        none: 'No quick save yet.',
+        nogame: 'Start or load a game first.'
+      }[r] || 'Quick load failed.');
+    };
+
+    /* ---------- hook into Play ---------- */
+    var oldRun = run.onclick;
+    run.onclick = async function () {
+      window.__gpLog = []; skipOn = false;
+      var r = await oldRun.apply(this, arguments);
+      try {
+        var on = isRpgm() && play.style.display === 'block';
+        qs.style.display = ql.style.display = on ? 'block' : 'none';
+        var old = $('gpbar'); if (old) old.remove();
+        var lg = $('gplog'); if (lg) lg.remove();
+        clearInterval(poll);
+        if (on) { buildBar(); startPoll(); }
+      } catch (e) {}
+      return r;
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
