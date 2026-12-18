@@ -45,7 +45,7 @@ iframe{width:100%;height:100%;border:0}
 #mbar{position:fixed;z-index:4;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;opacity:.6;touch-action:none}
 </style></head><body>
 <div id="home">
-<div class="top"><h1>Game Player</h1><span class="ver">v2.2</span></div>
+<div class="top"><h1>Game Player</h1><span class="ver">v2.3</span></div>
 <p class="sub">Play RPG Maker, Godot and HTML games straight from a .zip or .7z. Your saves follow you through GitHub.</p>
 <section class="slot">
 <label class="b" id="pick"><span class="ic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v14l-3 3H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 7h8v5H8zM9 16h6"/></svg></span><span><b id="pickt">Choose a game file</b><small>.zip or .7z. It's read on this device and never uploaded.</small></span><input id="f" type="file" hidden></label>
@@ -58,7 +58,7 @@ iframe{width:100%;height:100%;border:0}
 </div>
 <div id="play"><iframe id="fr"></iframe>
 <button id="menu">☰</button>
-<div id="panel"><div class="pg"><button id="fs">Fullscreen</button><button id="ch">Cheat menu</button><button id="tc" class="g">Touch pad: on</button><button id="fit" class="g">Fit screen: on</button><button id="ft" class="g">Force touch: on</button><button id="rc" class="g">Tap = left click</button><button id="dm" class="g">D-pad keys: Arrows</button><button id="zm" class="g">Scale: 100% (tap to change)</button><button id="ek" class="g w">Edit action keys</button><button id="cup2" class="w">Sync saves now</button><button id="ex" class="g">Export saves</button><button id="imp1" class="g">Import saves</button><button id="quit" class="w">Exit game</button></div></div>
+<div id="panel"><div class="pg"><button id="fs">Fullscreen</button><button id="ch">Cheat menu</button><button id="tc" class="g">Touch pad: on</button><button id="fit" class="g">Fit screen: on</button><button id="ft" class="g">Force touch: on</button><button id="rc" class="g">Tap = left click</button><button id="dm" class="g">D-pad keys: Arrows</button><button id="zm" class="g">Scale: 100% (tap to change)</button><button id="ek" class="g w">Edit action keys</button><button id="miss" class="g w">Missing files</button><button id="cup2" class="w">Sync saves now</button><button id="ex" class="g">Export saves</button><button id="imp1" class="g">Import saves</button><button id="quit" class="w">Exit game</button></div></div>
 <div id="dpad" class="pad"></div><div id="acts" class="pad"></div><div id="cheat"></div></div>
 <script src="7zz.umd.js"></script>
 <script>
@@ -246,7 +246,9 @@ $('f').onchange=async e=>{
 };
 const dec=b=>new TextDecoder().decode(b);
 const norm=p=>{const o=[];for(const s of p.split('/')){if(s==='..')o.pop();else if(s!=='.'&&s!=='')o.push(s)}return o.join('/')};
-window.__getFile=async u=>{u=String(u).split('?')[0].split('#')[0];try{u=decodeURIComponent(u)}catch(e){}u=norm(u);if(u==='')return{buf:new ArrayBuffer(0),type:'text/plain'};const p=root+u,k=zip.has(p)?p:(zip.has(p.normalize('NFC'))?p.normalize('NFC'):lower.get(p.normalize('NFC').toLowerCase()));if(!k)return null;
+window.__getFile=async u=>{u=String(u).split('?')[0].split('#')[0];try{u=decodeURIComponent(u)}catch(e){}u=norm(u);if(u==='')return{buf:new ArrayBuffer(0),type:'text/plain'};const p=root+u;let k=zip.has(p)?p:(zip.has(p.normalize('NFC'))?p.normalize('NFC'):lower.get(p.normalize('NFC').toLowerCase()));
+ if(!k){const m=p.match(/\.(ogg|m4a)$/i);if(m){const alt=p.slice(0,-m[0].length)+(m[1].toLowerCase()==='ogg'?'.m4a':'.ogg');k=zip.has(alt)?alt:lower.get(alt.normalize('NFC').toLowerCase())}}
+ if(!k){(window.__miss=window.__miss||[]).push(u);return null}
  try{const en=zip.get(k),type=MIME[k.split('.').pop().toLowerCase()]||'application/octet-stream';if(en.blob)return{blob:en.blob,type};return{buf:await readEntry(zip.file,en),type}}catch(e){return null}};
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(new Blob([b]))});
 function hooks(){
@@ -284,7 +286,7 @@ async function buildHtml(){let h=dec((await __getFile(entry)).buf);
  for(const m of [...h.matchAll(/<script[^>]*\ssrc=["']([^"']+)["'][^>]*><\/script>/gi)]){const f=await __getFile(m[1]);const t=f?'<script>'+dec(f.buf).replace(/<\/script/gi,'<\\/script')+'\n//# sourceURL='+m[1]+'<\/script>':'';h=h.replace(m[0],()=>t)}
  for(const m of [...h.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)]){const f=await __getFile(m[1]);const c=f?await cssInline(dec(f.buf),m[1].replace(/[^\/]*$/,'')):'';h=h.replace(m[0],()=>c?'<style>'+c+'</style>':'')}
  return h.replace(/<head[^>]*>/i,m=>m+'<script>('+hooks.toString()+')()<\/script>')}
-$('run').onclick=async()=>{try{msg('Starting…');await prepGame();const h=await buildHtml();$('home').style.display='none';$('play').style.display='block';
+$('run').onclick=async()=>{try{msg('Starting…');window.__miss=[];await prepGame();const h=await buildHtml();$('home').style.display='none';$('play').style.display='block';
  {const f0=$('fr'),f1=f0.cloneNode(false);f0.parentNode.replaceChild(f1,f0)}
  const d=$('fr').contentDocument;d.open();d.write(h);d.close();applyKind();buildPad();padDefault();if(kind==='rpgm')autoFit();else installForce()}catch(e){msg('Error: '+e.message)}};
 $('quit').onclick=()=>{const mb=$('mbar');if(mb)mb.remove();clearInterval(godT);godT=null;$('cheat').style.display='none';$('fr').src='about:blank';$('play').style.display='none';$('home').style.display='block';$('panel').style.display='none';setTimeout(async()=>{await flush();stopSync()},800)};
@@ -552,6 +554,7 @@ function openCheat(){const c=$('cheat');$('panel').style.display='none';c.style.
 $('ch').onclick=openCheat;
 for(const b of ['imp0','imp1'])$(b).onclick=()=>$('impf').click();
 $('impf').onchange=e=>e.target.files[0]&&importSaves(e.target.files[0]);
+$('miss').onclick=()=>{const m=[...new Set(window.__miss||[])];alert(m.length?'The game asked for files that are not in the zip ('+m.length+'):\n\n'+m.slice(-15).join('\n'):'No missing files so far.')};
 $('cset').onclick=cloudSetup;$('cup2').onclick=syncNow;renderChip();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&SY)flush()});addEventListener('pagehide',()=>{if(SY)flush()});
 </script></body></html>
