@@ -1,64 +1,37 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Game Player</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Game Player v2.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#12122b;--sf:#1c1d3d;--sf2:#26285a;--ln:#383a74;--fg:#ecebff;--mu:#a3a4d4;--ac:#ff5c8a;--ok:#35d6c4}
-@media (prefers-color-scheme: light){:root{--bg:#efeefb;--sf:#ffffff;--sf2:#e4e3f7;--ln:#cfcdee;--fg:#1a1a3a;--mu:#5b5c8c;--ac:#e8336a;--ok:#0e9c8c}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif}
-button,label.b{background:var(--ac);color:#fff;border:0;border-radius:14px;padding:14px 18px;font:inherit;font-size:17px;font-weight:700;display:inline-block;margin:6px 6px 6px 0}
-button:active{transform:scale(.97)}button:focus-visible,summary:focus-visible,#pick:focus-within{outline:3px solid var(--ok);outline-offset:2px}
-button.g{background:var(--sf2);color:var(--fg)}
-#home{max-width:540px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 40px}
-.top{display:flex;align-items:center;gap:12px}
-h1{margin:0;font-size:42px;line-height:1;font-weight:800;letter-spacing:-.03em}
-.ver{background:var(--sf2);color:var(--mu);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
-.sub{color:var(--mu);margin:12px 0 0;line-height:1.45;font-size:16px}
-.slot{background:var(--sf);border:1px solid var(--ln);border-radius:28px;padding:14px;margin:24px 0 14px;display:grid;gap:12px}
-#pick{display:flex;gap:14px;align-items:center;min-height:92px;padding:16px;border:2px dashed var(--ln);border-radius:20px;background:var(--bg);margin:0;cursor:pointer;color:var(--fg);font-weight:400}
-#pick .ic{width:52px;height:52px;border-radius:16px;background:var(--sf2);display:grid;place-items:center;flex:none;color:var(--ac)}
-#pick b{display:block;font-size:19px;overflow-wrap:anywhere}#pick small{display:block;color:var(--mu);font-size:13px;margin-top:3px}
-#msg{margin:0;min-height:1.3em;color:var(--mu);font-size:14px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
-#run{width:100%;margin:0;min-height:58px;font-size:20px;border-radius:18px}
-#run:disabled{background:var(--sf2);color:var(--mu)}
-.chip{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:15px 16px;background:var(--sf);border:1px solid var(--ln);color:var(--fg);font-size:15px;font-weight:700;text-align:left;border-radius:18px}
-.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--mu);flex:none}
-.chip.on .dot{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 28%,transparent)}
-.chip span{overflow-wrap:anywhere}.chip small{margin-left:auto;color:var(--mu);font-weight:600;font-size:14px;flex:none}
-#imp0{width:100%;margin:0;border:1px solid var(--ln);font-size:15px}
-details{margin-top:18px;color:var(--mu);font-size:14px;line-height:1.55}
-summary{cursor:pointer;font-weight:700;color:var(--fg);padding:10px 0;font-size:15px}
-details p{margin:6px 0}
+:root{--bg:#14161a;--fg:#e8e8ea;--ac:#5b8cff}
+@media (prefers-color-scheme: light){:root{--bg:#f4f5f7;--fg:#1a1c20}}
+*{box-sizing:border-box}
+#panel{max-height:80vh;overflow:auto}
+#cheat{display:none;position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(92vw,520px);max-height:80vh;overflow:auto;z-index:8;background:var(--bg);color:var(--fg);padding:14px;border-radius:14px}
+#cheat input,#cheat select{font-size:16px;padding:8px;border-radius:8px;border:1px solid #888;background:transparent;color:inherit;width:100px}#cheat select{width:100%}html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,sans-serif}
+#home{max-width:520px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px}
+button,label.b{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:14px 18px;font-size:17px;display:inline-block;margin:6px 6px 6px 0}
+button.g{background:#555}#msg{margin:12px 0;min-height:1.4em;opacity:.85}
 #play{display:none;position:fixed;inset:0;background:#000}
 iframe{width:100%;height:100%;border:0}
-#menu{position:fixed;top:env(safe-area-inset-top,0);right:6px;z-index:5;opacity:.55;background:#000a;color:#fff;border-radius:14px;padding:8px 14px;font-size:20px}
-#panel{display:none;position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:8px;z-index:6;background:var(--bg);color:var(--fg);padding:10px;border-radius:22px;border:1px solid var(--ln);width:min(94vw,440px);max-height:80vh;overflow:auto}
-.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pg button{margin:0;width:100%;min-height:52px;padding:10px;font-size:15px}.pg .w{grid-column:1/-1}
-#quit{background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
-#cheat{display:none;position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(92vw,520px);max-height:80vh;overflow:auto;z-index:8;background:var(--bg);color:var(--fg);padding:14px;border-radius:18px;border:1px solid var(--ln)}
-#cheat input,#cheat select{font-size:16px;padding:8px;border-radius:8px;border:1px solid #888;background:transparent;color:inherit;width:100px}#cheat select{width:100%}
+#menu{position:fixed;top:env(safe-area-inset-top,0);right:6px;z-index:5;opacity:.55}
+#panel{display:none;position:fixed;top:56px;right:8px;z-index:6;background:var(--bg);padding:10px;border-radius:14px}
+#panel button{display:block;width:100%;margin:6px 0}
 .pad{position:fixed;z-index:4;bottom:max(18px,env(safe-area-inset-bottom));display:grid;gap:8px;opacity:.55;touch-action:none}
 #dpad{left:18px;grid-template:repeat(3,64px)/repeat(3,64px)}#acts{right:18px;grid-template:repeat(2,72px)/repeat(2,72px)}
 .k{background:#fff;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;user-select:none;-webkit-user-select:none}
 #mbar{position:fixed;z-index:4;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;opacity:.6;touch-action:none}
 </style></head><body>
-<div id="home">
-<div class="top"><h1>Game Player</h1><span class="ver">v2.3</span></div>
-<p class="sub">Play RPG Maker, Godot and HTML games straight from a .zip or .7z. Your saves follow you through GitHub.</p>
-<section class="slot">
-<label class="b" id="pick"><span class="ic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v14l-3 3H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 7h8v5H8zM9 16h6"/></svg></span><span><b id="pickt">Choose a game file</b><small>.zip or .7z. It's read on this device and never uploaded.</small></span><input id="f" type="file" hidden></label>
+<div id="home"><h1>Game Player v2.0</h1><p style="opacity:.7;font-size:14px;margin-top:-8px">v2.0: standalone site. Runs Godot 3.0 to 4.7 (picks the closest engine for each game), RPG Maker MV/MZ and plain HTML games, from .zip or .7z.</p>
+<p>RPG Maker MV/MZ, Godot (web exports <b>and 3.x Windows builds</b>) or plain HTML games, as .zip or .7z. Nothing is uploaded; it's read from your device.</p><p style="opacity:.7;font-size:14px">Godot 3 and 4 Windows builds run if the game data is inside the .exe or a .pck next to it (Android .apk files can't run here). Very big games (500 MB+) may crash Safari. .7z has to be fully unpacked in memory first, so it needs more RAM and can freeze the page for a while.</p>
+<label class="b">Pick game file<input id="f" type="file" hidden></label>
+<button id="run" disabled>Run</button>
 <div id="msg"></div>
-<button id="run" disabled>Play</button>
-</section>
-<button id="cset" class="chip"><i class="dot"></i><span id="ctxt"></span><small id="cact"></small></button>
-<button class="g" id="imp0">Import a saves file</button><input id="impf" type="file" accept=".json" hidden>
-<details><summary>What can it run?</summary><p>v2.0: standalone site. Runs Godot 3.0 to 4.7 (picks the closest engine for each game), RPG Maker MV/MZ and plain HTML games, from .zip or .7z.</p><p>RPG Maker MV/MZ, Godot (web exports <b>and 3.x Windows builds</b>) or plain HTML games, as .zip or .7z. Nothing is uploaded; it's read from your device.</p><p>Godot 3 and 4 Windows builds run if the game data is inside the .exe or a .pck next to it (Android .apk files can't run here). Very big games (500 MB+) may crash Safari. .7z has to be fully unpacked in memory first, so it needs more RAM and can freeze the page for a while.</p><p>Saves are kept separately for each game, named after the game file, so renaming the file starts a fresh save.</p></details>
-</div>
+<button class="g" id="imp0">Import saves</button><input id="impf" type="file" accept=".json" hidden>
+<p style="opacity:.7;font-size:14px">Saves are shared by every game on this page. Export before switching games.</p></div>
 <div id="play"><iframe id="fr"></iframe>
 <button id="menu">☰</button>
-<div id="panel"><div class="pg"><button id="fs">Fullscreen</button><button id="ch">Cheat menu</button><button id="tc" class="g">Touch pad: on</button><button id="fit" class="g">Fit screen: on</button><button id="ft" class="g">Force touch: on</button><button id="rc" class="g">Tap = left click</button><button id="dm" class="g">D-pad keys: Arrows</button><button id="zm" class="g">Scale: 100% (tap to change)</button><button id="ek" class="g w">Edit action keys</button><button id="miss" class="g w">Missing files</button><button id="cup2" class="w">Sync saves now</button><button id="ex" class="g">Export saves</button><button id="imp1" class="g">Import saves</button><button id="quit" class="w">Exit game</button></div></div>
+<div id="panel"><button id="fs">Fullscreen</button><button id="tc" class="g">Touch pad: on</button><button id="fit" class="g">Fit screen: on</button><button id="ft" class="g">Force touch: on</button><button id="rc" class="g">Tap = left click</button><button id="dm" class="g">D-pad keys: Arrows</button><button id="ek" class="g">Edit action keys</button><button id="zm" class="g">Scale: 100% (tap to change)</button><button id="ch">Cheat menu</button><button id="ex">Export saves</button><button id="imp1" class="g">Import saves</button><button id="quit" class="g">Exit game</button></div>
 <div id="dpad" class="pad"></div><div id="acts" class="pad"></div><div id="cheat"></div></div>
 <script src="7zz.umd.js"></script>
 <script>
@@ -241,14 +214,12 @@ $('f').onchange=async e=>{
           else{const top=[...new Set(ks.map(k=>k.split('/')[0]))].slice(0,6).join(', '),ex={};ks.forEach(k=>{const q=k.match(/\.([a-z0-9]{1,5})$/i);if(q){const t=q[1].toLowerCase();ex[t]=(ex[t]||0)+1}});
             throw Error('Nothing in this file can run in a browser. Inside: '+top+' ('+Object.entries(ex).sort((x,y)=>y[1]-x[1]).slice(0,6).map(([k,v])=>v+'×.'+k).join(', ')+'). It needs RPG Maker (index.html + js/), Godot 3 or 4, or an HTML game.')}}}}
     lower=new Map([...zip.keys()].map(k=>[k.normalize('NFC').toLowerCase(),k]));
-    $('pickt').textContent=f.name;msg(f.name+': '+what+(kind==='gdesk'?'':', '+zip.size+' files')+'. Ready.'+big);$('run').disabled=false;
+    msg(f.name+': '+what+(kind==='gdesk'?'':', '+zip.size+' files')+'. Ready.'+big);$('run').disabled=false;
   }catch(err){msg('Error: '+err.message)}
 };
 const dec=b=>new TextDecoder().decode(b);
 const norm=p=>{const o=[];for(const s of p.split('/')){if(s==='..')o.pop();else if(s!=='.'&&s!=='')o.push(s)}return o.join('/')};
-window.__getFile=async u=>{u=String(u).split('?')[0].split('#')[0];try{u=decodeURIComponent(u)}catch(e){}u=norm(u);if(u==='')return{buf:new ArrayBuffer(0),type:'text/plain'};const p=root+u;let k=zip.has(p)?p:(zip.has(p.normalize('NFC'))?p.normalize('NFC'):lower.get(p.normalize('NFC').toLowerCase()));
- if(!k){const m=p.match(/\.(ogg|m4a)$/i);if(m){const alt=p.slice(0,-m[0].length)+(m[1].toLowerCase()==='ogg'?'.m4a':'.ogg');k=zip.has(alt)?alt:lower.get(alt.normalize('NFC').toLowerCase())}}
- if(!k){(window.__miss=window.__miss||[]).push(u);return null}
+window.__getFile=async u=>{u=String(u).split('?')[0].split('#')[0];try{u=decodeURIComponent(u)}catch(e){}u=norm(u);if(u==='')return{buf:new ArrayBuffer(0),type:'text/plain'};const p=root+u,k=zip.has(p)?p:(zip.has(p.normalize('NFC'))?p.normalize('NFC'):lower.get(p.normalize('NFC').toLowerCase()));if(!k)return null;
  try{const en=zip.get(k),type=MIME[k.split('.').pop().toLowerCase()]||'application/octet-stream';if(en.blob)return{blob:en.blob,type};return{buf:await readEntry(zip.file,en),type}}catch(e){return null}};
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(new Blob([b]))});
 function hooks(){
@@ -286,10 +257,10 @@ async function buildHtml(){let h=dec((await __getFile(entry)).buf);
  for(const m of [...h.matchAll(/<script[^>]*\ssrc=["']([^"']+)["'][^>]*><\/script>/gi)]){const f=await __getFile(m[1]);const t=f?'<script>'+dec(f.buf).replace(/<\/script/gi,'<\\/script')+'\n//# sourceURL='+m[1]+'<\/script>':'';h=h.replace(m[0],()=>t)}
  for(const m of [...h.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)]){const f=await __getFile(m[1]);const c=f?await cssInline(dec(f.buf),m[1].replace(/[^\/]*$/,'')):'';h=h.replace(m[0],()=>c?'<style>'+c+'</style>':'')}
  return h.replace(/<head[^>]*>/i,m=>m+'<script>('+hooks.toString()+')()<\/script>')}
-$('run').onclick=async()=>{try{msg('Starting…');window.__miss=[];await prepGame();const h=await buildHtml();$('home').style.display='none';$('play').style.display='block';
+$('run').onclick=async()=>{try{msg('Starting…');const h=await buildHtml();$('home').style.display='none';$('play').style.display='block';
  {const f0=$('fr'),f1=f0.cloneNode(false);f0.parentNode.replaceChild(f1,f0)}
  const d=$('fr').contentDocument;d.open();d.write(h);d.close();applyKind();buildPad();padDefault();if(kind==='rpgm')autoFit();else installForce()}catch(e){msg('Error: '+e.message)}};
-$('quit').onclick=()=>{const mb=$('mbar');if(mb)mb.remove();clearInterval(godT);godT=null;$('cheat').style.display='none';$('fr').src='about:blank';$('play').style.display='none';$('home').style.display='block';$('panel').style.display='none';setTimeout(async()=>{await flush();stopSync()},800)};
+$('quit').onclick=()=>{const mb=$('mbar');if(mb)mb.remove();clearInterval(godT);godT=null;$('cheat').style.display='none';$('fr').src='about:blank';$('play').style.display='none';$('home').style.display='block';$('panel').style.display='none'};
 $('menu').onclick=()=>{const p=$('panel');p.style.display=p.style.display==='block'?'none':'block'};
 $('fs').onclick=()=>{const d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;
   r?r.call(d).catch(()=>alert('Fullscreen blocked. Use Safari → Share → Add to Home Screen instead.')):alert('No fullscreen here. Use Safari → Share → Add to Home Screen instead.')};
@@ -347,117 +318,19 @@ function buildBar(){let b=$('mbar');if(b)b.remove();if(kind==='rpgm')return;b=do
   mkb('▲',()=>wheel(-100));mkb('▼',()=>wheel(100));$('play').appendChild(b)}
 function padDefault(){buildBar();ctrlHeld=false;pad=kind!=='gdesk';document.querySelectorAll('.pad').forEach(p=>p.style.display=pad?'grid':'none');$('tc').textContent='Touch pad: '+(pad?'on':'off')}
 // saves
-const isGP=k=>k.startsWith('gp_');
-const lsDump=()=>{const o={};for(const k of Object.keys(localStorage).sort())if(!isGP(k))o[k]=localStorage.getItem(k);return o};
-const idbNames=async()=>(await indexedDB.databases()).map(d=>d.name).filter(n=>n&&!isGP(n)).sort();
-const idbOpen=(n,v,up)=>new Promise((ok,no)=>{const r=v?indexedDB.open(n,v):indexedDB.open(n);if(up)r.onupgradeneeded=()=>up(r.result);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function idbDump(){const idb={},meta={};for(const n of await idbNames()){const db=await idbOpen(n);idb[n]={};meta[n]={v:db.version,s:{}};
-  for(const s of db.objectStoreNames){const os=db.transaction(s).objectStore(s);
-    meta[n].s[s]={kp:os.keyPath,ai:os.autoIncrement,ix:[...os.indexNames].map(x=>{const i=os.index(x);return{n:x,kp:i.keyPath,u:i.unique,m:i.multiEntry}})};
-    idb[n][s]=await new Promise(ok=>{const a=[],c=db.transaction(s).objectStore(s).openCursor();c.onsuccess=()=>{const x=c.result;if(x){a.push([x.key,x.value]);x.continue()}else ok(a)};c.onerror=()=>ok(a)})}
-  db.close()}return{idb,meta}}
-async function poolObj(){const d=await idbDump();return{ls:lsDump(),idb:d.idb,meta:d.meta}}
-const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-const b64u8=t=>Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0));
-const jrep=function(k,v){const x=this[k];return x instanceof Uint8Array?{__u8:u8b64(x)}:x instanceof Date?{__d:+x}:v};
-const enc=o=>JSON.stringify(o,jrep);
-const parseSnap=t=>JSON.parse(t,(k,v)=>v&&v.__u8!==undefined?b64u8(v.__u8):v&&v.__d!==undefined?new Date(v.__d):v);
-const poolEmpty=o=>!Object.keys(o.ls).length&&Object.values(o.idb).every(d=>Object.values(d).every(r=>!r.length));
-const hash=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(36)+'-'+s.length};
-$('ex').onclick=async()=>{try{const o=await poolObj();const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};const name='saves-'+new Date().toISOString().slice(0,10)+'.json';let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(e){}if(dl){await dl.save({filename:name,data:JSON.stringify(o,function(k,v){const x=this[k];return x instanceof Uint8Array?{__u8:b64(x)}:x instanceof Date?{__d:+x}:v})});return}
+async function idbDump(){const out={};for(const d of await indexedDB.databases()){
+  const db=await new Promise((ok,no)=>{const r=indexedDB.open(d.name);r.onsuccess=()=>ok(r.result);r.onerror=no});out[d.name]={};
+  for(const s of db.objectStoreNames)out[d.name][s]=await new Promise(ok=>{const a=[],c=db.transaction(s).objectStore(s).openCursor();
+    c.onsuccess=()=>{const x=c.result;if(x){a.push([x.key,x.value]);x.continue()}else ok(a)};c.onerror=()=>ok(a)});db.close()}return out}
+$('ex').onclick=async()=>{try{const o={ls:{...localStorage},idb:await idbDump()};const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};const name='saves-'+new Date().toISOString().slice(0,10)+'.json';let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(e){}if(dl){await dl.save({filename:name,data:JSON.stringify(o,function(k,v){const x=this[k];return x instanceof Uint8Array?{__u8:b64(x)}:x instanceof Date?{__d:+x}:v})});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,function(k,v){const x=this[k];return x instanceof Uint8Array?{__u8:b64(x)}:x instanceof Date?{__d:+x}:v})],{type:'application/json'}));
   a.download='saves-'+new Date().toISOString().slice(0,10)+'.json';a.click()}catch(e){alert('Export failed: '+e.message)}};
-async function importSaves(f){try{const sk=await importText(await f.text());alert('Imported.'+(sk.length?' Could not restore: '+sk.join(', ')+'.':'')+' Reload the game.')}catch(e){alert('Import failed: '+e.message)}}
-const importText=t=>importObj(parseSnap(t));
-async function mkDB(n,v,sm,only){return idbOpen(n,v,db=>{for(const s of only){if(db.objectStoreNames.contains(s))continue;const m=sm&&sm[s]||{},os=db.createObjectStore(s,{keyPath:m.kp||null,autoIncrement:!!m.ai});for(const i of m.ix||[])os.createIndex(i.n,i.kp,{unique:!!i.u,multiEntry:!!i.m})}})}
-async function importObj(o){const skipped=[];
-  for(const k in o.ls)if(!isGP(k))localStorage.setItem(k,o.ls[k]);
-  const have=new Set((await indexedDB.databases()).map(d=>d.name));
-  for(const n in o.idb){if(isGP(n))continue;const stores=Object.keys(o.idb[n]),m=o.meta&&o.meta[n],any=stores.some(x=>o.idb[n][x].length);let db;
-    if(have.has(n))db=await idbOpen(n);else if(m)db=await mkDB(n,m.v,m.s,stores);else{if(any)skipped.push(n);continue}
-    const miss=stores.filter(x=>!db.objectStoreNames.contains(x));
-    if(miss.length){if(m){const v=db.version;db.close();db=await mkDB(n,v+1,m.s,miss)}else{for(const x of miss)if(o.idb[n][x].length)skipped.push(n+'/'+x)}}
-    for(const x of stores){if(!db.objectStoreNames.contains(x))continue;const tx=db.transaction(x,'readwrite'),st=tx.objectStore(x);
-      for(const [k,v] of o.idb[n][x])try{st.put(v,st.keyPath?undefined:k)}catch(e){}await new Promise(r=>{tx.oncomplete=r;tx.onerror=r;tx.onabort=r})}
-    db.close()}
-  return skipped}
-async function wipePool(){for(const k of Object.keys(localStorage))if(!isGP(k))localStorage.removeItem(k);
-  for(const n of await idbNames()){const db=await idbOpen(n);for(const x of [...db.objectStoreNames])await new Promise(r=>{const tx=db.transaction(x,'readwrite');tx.objectStore(x).clear();tx.oncomplete=r;tx.onerror=r;tx.onabort=r});db.close()}}
-// ---- per-game snapshots kept on this device ----
-const gpDB=()=>idbOpen('gp_store',1,db=>db.createObjectStore('snaps'));
-async function snapGet(id){const db=await gpDB();return new Promise(ok=>{const q=db.transaction('snaps').objectStore('snaps').get(id);q.onsuccess=()=>{db.close();ok(q.result)};q.onerror=()=>{db.close();ok()}})}
-async function snapPut(id,v){const db=await gpDB();return new Promise((ok,no)=>{const tx=db.transaction('snaps','readwrite');tx.objectStore('snaps').put(v,id);tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>{db.close();no(tx.error)}})}
-// ---- GitHub cloud saves: one file per game ----
-const GHK='gp_gh';
-const ghCfg=()=>{try{const c=JSON.parse(localStorage.getItem(GHK));return c&&c.repo&&c.token?c:null}catch(e){return null}};
-const say=t=>{try{msg(t)}catch(e){}try{toast(t)}catch(e){}};
-const gsafe=name=>{const base=name.replace(/\.(zip|7z)$/i,''),s=base.replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||'game';return s===base?s:s+'-'+hash(name).split('-')[0].slice(0,6)};
-const gpath=id=>'games/'+id+'.json';
-const ghHdr=(c,x)=>({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(x||{})});
-const tf=(u,o,ms)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||15000);return fetch(u,{cache:'no-store',...o,signal:ac.signal}).catch(e=>{throw Error(e&&e.name==='AbortError'?'GitHub took too long to answer':'No connection to GitHub')}).finally(()=>clearTimeout(t))};
-const ghFile=(c,p,o)=>tf('https://api.github.com/repos/'+c.repo+'/contents/'+p,{...o,headers:ghHdr(c,o&&o.headers)});
-async function ghHead(c,p){const r=await ghFile(c,p);
-  if(r.status===404){const q=await tf('https://api.github.com/repos/'+c.repo,{headers:ghHdr(c)});
-    if(q.ok)return null;throw Error(q.status===401?'GitHub rejected the token (wrong or expired).':'Repo "'+c.repo+'" not found, or the token has no access to it.')}
-  if(r.status===401)throw Error('GitHub rejected the token (wrong or expired).');
-  if(!r.ok)throw Error('GitHub error '+r.status);
-  const j=await r.json();return{sha:j.sha,size:j.size,content:j.encoding==='base64'&&j.content?j.content:null}}
-async function cloudGet(c,id){const p=gpath(id),h=await ghHead(c,p);if(!h)return null;let txt;
-  if(h.content!==null)txt=new TextDecoder().decode(b64u8(h.content));
-  else{const r=await ghFile(c,p,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw Error('GitHub error '+r.status);txt=await r.text()}
-  const o=parseSnap(txt);return{sha:h.sha,t:+o.t||0,obj:o}}
-function renderChip(){const c=ghCfg();$('cset').classList.toggle('on',!!c);$('ctxt').textContent=c?'Cloud saves: '+c.repo:'Cloud saves are off';$('cact').textContent=c?'Change':'Set up'}
-async function cloudSetup(){const old=localStorage.getItem(GHK),c=ghCfg()||{};
-  const repo=(prompt('Your private saves repo, written as username/repo-name',c.repo||'')||'').trim();if(!repo)return;
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){say('The repo should look like username/repo-name');return}
-  const token=(prompt('Paste your GitHub token (fine-grained, Contents: read and write on that repo only)','')||'').trim();if(!token)return;
-  localStorage.setItem(GHK,JSON.stringify({repo,token}));
-  try{await ghHead({repo,token},'games/.ping');say('Connected ✓ Saves now sync by themselves.')}
-  catch(e){if(old)localStorage.setItem(GHK,old);else localStorage.removeItem(GHK);say('Setup failed: '+e.message)}renderChip()}
-// ---- sync engine ----
-let SY=null;
-async function prepGame(){const f=zip&&zip.file;if(!f||!f.name)return;const id=gsafe(f.name);
-  if(SY){await flush();stopSync()}
-  const cfg=ghCfg(),active=localStorage.getItem('gp_active');let cloud=null,offline='';
-  msg('Loading saves…');
-  if(cfg)try{cloud=await cloudGet(cfg,id)}catch(e){offline=e.message}
-  const o=await poolObj(),text=enc(o),h=hash(text),empty=poolEmpty(o);let local=null;
-  if(!active){if(!empty){local={t:0,text,h};await snapPut(id,local);await snapPut('_legacy',{t:Date.now(),text,h})}else local=await snapGet(id)||null}
-  else{const cur=await snapGet(active);
-    if(!empty)await snapPut(active,{t:cur&&cur.h===h?cur.t:Date.now(),text,h});
-    local=active===id&&!empty?await snapGet(id):await snapGet(id)||null}
-  const lt=local?local.t:-1,ct=cloud?cloud.t:-1;let win=null;
-  if(cloud&&ct>lt)win='cloud';else if(local&&local.text)win='local';
-  const same=(active===id||!active)&&!empty;
-  if(!same||win==='cloud'){await wipePool();if(win==='cloud')await importObj(cloud.obj);else if(win==='local')await importText(local.text)}
-  localStorage.setItem('gp_active',id);
-  const o2=await poolObj(),text2=enc(o2),h2=hash(text2),empty2=poolEmpty(o2);
-  const t=win==='cloud'?cloud.t:(local&&local.t>0?local.t:Date.now());
-  if(!empty2)await snapPut(id,{t,text:text2,h:h2});
-  SY={id,name:f.name,path:gpath(id),h:h2,t,text:text2,sha:cloud?cloud.sha:null,up:0,busy:false,
-     dirty:win==='local'&&!empty2&&(!cloud||t>cloud.t),timer:setInterval(()=>tick(),15000)};
-  if(offline)say('Cloud unreachable ('+offline+'). Using the saves on this device.');
-  else if(win==='cloud')say('Loaded your cloud saves ✓');
-  else if(cfg&&SY.dirty)msg('Saves ready. They upload a few seconds after you start playing.')}
-async function upload(c){const s=SY,u=new TextEncoder().encode('{"game":'+JSON.stringify(s.name)+',"t":'+s.t+','+s.text.slice(1));
-  if(u.length>50e6)throw Error('Saves for this game are '+Math.round(u.length/1e6)+' MB, too big for GitHub sync (50 MB limit).');
-  const body={message:'Save '+s.id+' '+new Date().toISOString(),content:u8b64(u)};if(s.sha)body.sha=s.sha;
-  const put=()=>ghFile(c,s.path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  let r;try{r=await put();
-    if(r.status===409||r.status===422){const h=await ghHead(c,s.path);if(h)body.sha=h.sha;else delete body.sha;r=await put()}
-    if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw Error('GitHub error '+r.status+(m?': '+m:''))}}
-  catch(e){s.up=Date.now();throw e}
-  s.sha=(await r.json()).content.sha;s.dirty=false;s.up=Date.now();say('Saves synced ✓')}
-async function tick(force){const s=SY;if(!s||s.busy)return;s.busy=true;
-  try{const o=await poolObj(),text=enc(o),h=hash(text);
-    if(h!==s.h){s.h=h;s.t=Date.now();s.text=text;await snapPut(s.id,{t:s.t,text,h});s.dirty=!poolEmpty(o)}
-    const c=ghCfg(),now=Date.now();
-    if(s.dirty&&c&&(force||(now-s.t>=5000&&now-s.up>=60000)))await upload(c)}
-  catch(e){say('Sync problem: '+e.message)}finally{s.busy=false}}
-async function flush(){const s=SY;if(!s)return;for(let i=0;i<50&&s.busy;i++)await new Promise(r=>setTimeout(r,100));await tick(true)}
-function stopSync(){if(SY){clearInterval(SY.timer);SY=null}}
-async function syncNow(){if(!SY){say('Start a game first.');return}if(!ghCfg()){say('Cloud saves are off. Set them up on the home screen.');return}await flush();if(SY&&!SY.dirty)say('Saves are up to date ✓')}
-// end cloud saves
+async function importSaves(f){try{const o=JSON.parse(await f.text(),(k,v)=>v&&v.__u8!==undefined?Uint8Array.from(atob(v.__u8),c=>c.charCodeAt(0)):v&&v.__d!==undefined?new Date(v.__d):v);for(const k in o.ls)localStorage.setItem(k,o.ls[k]);
+  for(const n in o.idb){const db=await new Promise((ok,no)=>{const r=indexedDB.open(n);r.onsuccess=()=>ok(r.result);r.onerror=no});
+    for(const s in o.idb[n]){if(!db.objectStoreNames.contains(s))continue;const tx=db.transaction(s,'readwrite'),st=tx.objectStore(s);
+      for(const [k,v] of o.idb[n][s])try{st.put(v,st.keyPath?undefined:k)}catch(e){}await new Promise(r=>tx.oncomplete=r)}db.close()}
+  alert('Imported. Reload the game.')}catch(e){alert('Import failed: '+e.message)}}
+const win=()=>$('fr').contentWindow;
 function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:9;background:#000c;color:#fff;padding:10px 16px;border-radius:12px';$('play').appendChild(d)}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',2500)}
 const G=c=>{try{return win().eval(c)}catch(e){toast('Failed: '+e.message)}};
 const Q=c=>{try{win().eval(c)}catch(e){}};
@@ -554,7 +427,4 @@ function openCheat(){const c=$('cheat');$('panel').style.display='none';c.style.
 $('ch').onclick=openCheat;
 for(const b of ['imp0','imp1'])$(b).onclick=()=>$('impf').click();
 $('impf').onchange=e=>e.target.files[0]&&importSaves(e.target.files[0]);
-$('miss').onclick=()=>{const m=[...new Set(window.__miss||[])];alert(m.length?'The game asked for files that are not in the zip ('+m.length+'):\n\n'+m.slice(-15).join('\n'):'No missing files so far.')};
-$('cset').onclick=cloudSetup;$('cup2').onclick=syncNow;renderChip();
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&SY)flush()});addEventListener('pagehide',()=>{if(SY)flush()});
 </script></body></html>
