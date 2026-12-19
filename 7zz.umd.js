@@ -22,7 +22,7 @@ else if (typeof exports === 'object')
 
 ;
 
-/* ==== GP EXTRAS v2.8 (appended to 7zz.umd.js so index.html needs no edit) ====
+/* ==== GP EXTRAS v2.9 (appended to 7zz.umd.js so index.html needs no edit) ====
    RPG Maker MV/MZ only: Skip dialog button, Log (backlog) button, Quick save / Quick load in the menu. */
 (function () {
   'use strict';
@@ -33,8 +33,10 @@ else if (typeof exports === 'object')
     window.__gpExtras = 1;
 
     var ver = document.querySelector('.ver');
-    if (ver) ver.textContent = 'v2.8';
+    if (ver) ver.textContent = 'v2.9';
 
+    /* index.html calls win() in the cheat menu, Fit screen and auto fit but never defines it */
+    if (typeof win === 'undefined') window.win = function () { return $('fr').contentWindow; };
     var gl = function () { return $('fr').contentWindow; };
     var say = function (t) { try { toast(t); } catch (e) {} };
     var ev = function (code) { try { return gl().eval(code); } catch (e) { return 'fail'; } };
