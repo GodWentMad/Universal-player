@@ -1,97 +1,201 @@
 {
  "engines": [
   {
-   "id": "3.2.3",
-   "major": 3,
-   "minor": 2,
-   "api": "g32",
-   "js": "eng-3.2.3.js.gz",
-   "wasm": "eng-3.2.3.wasm.gz"
-  },
-  {
-   "id": "3.3.4",
-   "major": 3,
-   "minor": 3,
-   "api": "g3",
-   "js": "eng-3.3.4.js.gz",
-   "wasm": "eng-3.3.4.wasm.gz",
-   "audio": "eng-3.3.4.audio.js"
-  },
-  {
-   "id": "3.4.5",
-   "major": 3,
-   "minor": 4,
-   "api": "g3",
-   "js": "eng-3.4.5.js.gz",
-   "wasm": "eng-3.4.5.wasm.gz",
-   "audio": "eng-3.4.5.audio.js"
-  },
-  {
-   "id": "3.5.3",
-   "major": 3,
+   "id": "7.5.3",
+   "major": 7,
    "minor": 5,
-   "api": "g3",
-   "js": "eng-3.5.3.js.gz",
-   "wasm": "eng-3.5.3.wasm.gz",
-   "audio": "eng-3.5.3.audio.js"
+   "patch": 3,
+   "layout": "legacy",
+   "py": 2,
+   "files": [
+    "index.html",
+    "index.js",
+    "index.wasm.gz",
+    "pyapp-data.js",
+    "pyapp.data.gz",
+    "pythonhome-data.js",
+    "pythonhome.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
   },
   {
-   "id": "3.6",
-   "major": 3,
+   "id": "7.6.3",
+   "major": 7,
    "minor": 6,
-   "api": "g3",
-   "js": "eng-3.6.js.gz",
-   "wasm": "eng-3.6.wasm.gz",
-   "audio": "eng-3.6.audio.js"
+   "patch": 3,
+   "layout": "legacy",
+   "py": 2,
+   "files": [
+    "index.html",
+    "index.js",
+    "index.wasm.gz",
+    "pyapp-data.js",
+    "pyapp.data.gz",
+    "pythonhome-data.js",
+    "pythonhome.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
   },
   {
-   "id": "4.3",
-   "major": 4,
-   "minor": 3,
-   "api": "g4",
-   "js": "eng-4.3.js.gz",
-   "wasm": "eng-4.3.wasm.gz",
-   "audio": "eng-4.3.audio.js"
-  },
-  {
-   "id": "4.4.1",
-   "major": 4,
-   "minor": 4,
-   "api": "g4",
-   "js": "eng-4.4.1.js.gz",
-   "wasm": "eng-4.4.1.wasm.gz",
-   "audio": "eng-4.4.1.audio.js",
-   "pos": "eng-4.4.1.pos.js"
-  },
-  {
-   "id": "4.5.1",
-   "major": 4,
-   "minor": 5,
-   "api": "g4",
-   "js": "eng-4.5.1.js.gz",
-   "wasm": "eng-4.5.1.wasm.gz",
-   "audio": "eng-4.5.1.audio.js",
-   "pos": "eng-4.5.1.pos.js"
-  },
-  {
-   "id": "4.6.1",
-   "major": 4,
-   "minor": 6,
-   "api": "g4",
-   "js": "eng-4.6.1.js.gz",
-   "wasm": "eng-4.6.1.wasm.gz",
-   "audio": "eng-4.6.1.audio.js",
-   "pos": "eng-4.6.1.pos.js"
-  },
-  {
-   "id": "4.7.1",
-   "major": 4,
+   "id": "7.7.3",
+   "major": 7,
    "minor": 7,
-   "api": "g4",
-   "js": "eng-4.7.1.js.gz",
-   "wasm": "eng-4.7.1.wasm.gz",
-   "audio": "eng-4.7.1.audio.js",
-   "pos": "eng-4.7.1.pos.js"
+   "patch": 3,
+   "layout": "legacy",
+   "py": 2,
+   "files": [
+    "index.html",
+    "index.js",
+    "index.wasm.gz",
+    "pyapp-data.js",
+    "pyapp.data.gz",
+    "pythonhome-data.js",
+    "pythonhome.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "7.8.7",
+   "major": 7,
+   "minor": 8,
+   "patch": 7,
+   "layout": "legacy",
+   "py": 2,
+   "files": [
+    "index.html",
+    "index.js",
+    "index.wasm.gz",
+    "pyapp-data.js",
+    "pyapp.data.gz",
+    "pythonhome-data.js",
+    "pythonhome.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "8.0.3",
+   "major": 8,
+   "minor": 0,
+   "patch": 3,
+   "layout": "legacy",
+   "py": 3,
+   "files": [
+    "index.html",
+    "index.js",
+    "index.wasm.gz",
+    "pyapp-data.js",
+    "pyapp.data.gz",
+    "pythonhome-data.js",
+    "pythonhome.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "8.1.3",
+   "major": 8,
+   "minor": 1,
+   "patch": 3,
+   "layout": "modern",
+   "py": 3,
+   "files": [
+    "index.html",
+    "renpy-pre.js",
+    "renpy.js",
+    "renpy.wasm.gz",
+    "renpy.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "8.2.3",
+   "major": 8,
+   "minor": 2,
+   "patch": 3,
+   "layout": "modern",
+   "py": 3,
+   "files": [
+    "index.html",
+    "renpy-pre.js",
+    "renpy.js",
+    "renpy.wasm.gz",
+    "renpy.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "8.3.7",
+   "major": 8,
+   "minor": 3,
+   "patch": 7,
+   "layout": "modern",
+   "py": 3,
+   "files": [
+    "index.html",
+    "renpy-pre.js",
+    "renpy.js",
+    "renpy.wasm.gz",
+    "renpy.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "8.4.1",
+   "major": 8,
+   "minor": 4,
+   "patch": 1,
+   "layout": "modern",
+   "py": 3,
+   "files": [
+    "index.html",
+    "renpy-pre.js",
+    "renpy.js",
+    "renpy.wasm.gz",
+    "renpy.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "8.5.3",
+   "major": 8,
+   "minor": 5,
+   "patch": 3,
+   "layout": "modern",
+   "py": 3,
+   "files": [
+    "index.html",
+    "renpy-pre.js",
+    "renpy.js",
+    "renpy.wasm.gz",
+    "renpy.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
+  },
+  {
+   "id": "8.6.2",
+   "major": 8,
+   "minor": 6,
+   "patch": 2,
+   "layout": "modern",
+   "py": 3,
+   "files": [
+    "index.html",
+    "renpy-pre.js",
+    "renpy.js",
+    "renpy.wasm.gz",
+    "renpy.data.gz",
+    "main.py",
+    "renpy-pkg.zip"
+   ]
   }
  ]
 }
