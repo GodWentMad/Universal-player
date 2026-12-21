@@ -1,0 +1,126 @@
+name: "Install Ren'Py engines"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  engines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and build the Ren'Py engines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, io, gzip, shutil, time, zipfile, urllib.request
+
+          TOKEN = os.environ.get("GH_TOKEN", "")
+          OUT = os.environ.get("OUT_DIR", "renpy")
+          WANT = ["7.5.3", "7.6.3", "7.7.3", "7.8.7", "8.0.3", "8.1.3", "8.2.3", "8.3.7", "8.4.1", "8.5.3", "8.6.2"]
+          DROP = (".pyc", ".pyo", ".pyx", ".pxd", ".pxi", ".c", ".h")
+
+
+          def get(url, to=None):
+              last = None
+              for i in range(5):
+                  try:
+                      h = {"User-Agent": "gp-renpy-builder"}
+                      if TOKEN and "api.github.com" in url:
+                          h["Authorization"] = "Bearer " + TOKEN
+                      r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=120)
+                      if to:
+                          with open(to, "wb") as f:
+                              shutil.copyfileobj(r, f)
+                          return None
+                      return r.read()
+                  except Exception as e:
+                      last = e
+                      time.sleep(3 * (i + 1))
+              raise SystemExit("Download failed: %s (%s)" % (url, last))
+
+
+          rels = json.loads(get("https://api.github.com/repos/renpy/renpy/releases?per_page=100"))
+          tags = {}
+          for r in rels:
+              tags[".".join(r["tag_name"].split(".")[:3])] = r
+
+          os.makedirs(OUT, exist_ok=True)
+          manifest = []
+          for v in WANT:
+              r = tags.get(v)
+              if not r:
+                  raise SystemExit("Release %s not found" % v)
+              maj, mi, pat = [int(x) for x in v.split(".")]
+              d = os.path.join(OUT, v)
+              os.makedirs(d, exist_ok=True)
+              assets = {a["name"]: a["browser_download_url"] for a in r["assets"]}
+
+              print("== %s: web runtime" % v, flush=True)
+              wz = zipfile.ZipFile(io.BytesIO(get(assets["renpy-%s-web.zip" % v])))
+              names = wz.namelist()
+              idx = [n for n in names if n.endswith("index.html")][0]
+              pre = idx[: -len("index.html")]
+              legacy = (pre + "index.js") in names
+              keep = (["index.html", "index.js", "index.wasm", "pyapp-data.js", "pyapp.data", "pythonhome-data.js", "pythonhome.data"]
+                      if legacy else ["index.html", "renpy-pre.js", "renpy.js", "renpy.wasm", "renpy.data"])
+              files = []
+              for f in keep:
+                  data = wz.read(pre + f)
+                  if f.endswith((".wasm", ".data")):
+                      with gzip.GzipFile(os.path.join(d, f + ".gz"), "wb", compresslevel=9, mtime=0) as g:
+                          g.write(data)
+                      files.append(f + ".gz")
+                  else:
+                      open(os.path.join(d, f), "wb").write(data)
+                      files.append(f)
+
+              print("== %s: main.py" % v, flush=True)
+              open(os.path.join(d, "main.py"), "wb").write(
+                  get("https://raw.githubusercontent.com/renpy/renpy/%s/renpy.py" % r["tag_name"]))
+              files.append("main.py")
+
+              print("== %s: engine python package (from the SDK)" % v, flush=True)
+              sdk = "sdk-tmp.zip"
+              get(assets["renpy-%s-sdk.zip" % v], sdk)
+              z = zipfile.ZipFile(sdk)
+              sp = "renpy-%s-sdk/renpy/" % v
+              n = 0
+              with zipfile.ZipFile(os.path.join(d, "renpy-pkg.zip"), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as o:
+                  for i in z.infolist():
+                      if i.is_dir() or not i.filename.startswith(sp):
+                          continue
+                      rel = "renpy/" + i.filename[len(sp):]
+                      low = rel.lower()
+                      if low.endswith(DROP) or "__pycache__" in low:
+                          continue
+                      o.writestr(rel, z.read(i))
+                      n += 1
+              z.close()
+              os.remove(sdk)
+              files.append("renpy-pkg.zip")
+              print("   %d package files" % n, flush=True)
+
+              manifest.append({"id": v, "major": maj, "minor": mi, "patch": pat,
+                               "layout": "legacy" if legacy else "modern",
+                               "py": 2 if maj == 7 else 3, "files": files})
+
+          json.dump({"engines": manifest}, open(os.path.join(OUT, "engines.json"), "w"), indent=1)
+          print("DONE: %d engines" % len(manifest))
+          PY
+
+      - name: Save the engines into your repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add renpy
+          if git diff --cached --quiet; then
+            echo "Nothing new to save"
+          else
+            git commit -m "Add Ren'Py engines"
+            git push
+          fi
